@@ -113,10 +113,22 @@ function parseJwt(token) {
 async function verifyAccessJwt(request, env) {
   const jwt = request.headers.get("Cf-Access-Jwt-Assertion");
   
-  // ローカル開発・テスト等で CF_ACCESS_AUDIENCE が設定されていない場合は、モック認証として稼働
+  // ローカル開発・テスト環境 (localhost/127.0.0.1/ローカルIP) かつシークレット未設定時は、モック認証として稼働
   if (!env.CF_ACCESS_AUDIENCE || !jwt) {
-    const devEmail = request.headers.get("Cf-Access-Authenticated-User-Email") || "dev-user@example.com";
-    return { auth: { userId: "dev-user-id", email: devEmail } };
+    const url = new URL(request.url);
+    const isLocal = url.hostname === "localhost" || 
+                    url.hostname === "127.0.0.1" || 
+                    url.hostname.startsWith("192.168.") || 
+                    url.hostname.startsWith("10.") || 
+                    url.hostname.startsWith("172.");
+    
+    if (isLocal) {
+      const devEmail = request.headers.get("Cf-Access-Authenticated-User-Email") || "dev-user@example.com";
+      return { auth: { userId: "dev-user-id", email: devEmail } };
+    } else {
+      console.error("JWT validation failed: CF_ACCESS_AUDIENCE or JWT is missing on a public network.");
+      return { error: "Authentication credentials (JWT) are required on public networks." };
+    }
   }
 
   const parsed = parseJwt(jwt);

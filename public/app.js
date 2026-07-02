@@ -713,10 +713,11 @@ function showToast(msg, type = 'success') {
   toast.className = `toast ${type}`;
 
   const iconName = type === 'success' ? 'check-circle' : 'alert-circle';
-  toast.innerHTML = `
-    <i data-lucide="${iconName}"></i>
-    <span>${msg}</span>
-  `;
+  toast.innerHTML = `<i data-lucide="${iconName}"></i>`;
+  
+  const span = document.createElement('span');
+  span.textContent = msg;
+  toast.appendChild(span);
 
   container.appendChild(toast);
   lucide.createIcons();
