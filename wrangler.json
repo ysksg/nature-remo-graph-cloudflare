@@ -1,0 +1,22 @@
+{
+  "name": "nature-remo-graph",
+  "main": "src/worker.js",
+  "compatibility_date": "2024-06-25",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nature-remo-db",
+      "database_id": "15c8d67a-8b4a-4b6a-81f3-ddebf0fb9131"
+    }
+  ],
+  "triggers": {
+    "crons": [
+      "* * * * *",
+      "0 3 * * *"
+    ]
+  }
+}

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nature Remo 環境ダッシュボード</title>
+  <!-- Google Fonts: Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <!-- PWA設定 -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0b0914">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    // Service Worker の登録（ローカル開発・テスト時はキャッシュ回避のため無効化＆登録解除）
+    if ('serviceWorker' in navigator) {
+      const isLocalDev = location.hostname === 'localhost' || 
+                         location.hostname === '127.0.0.1' || 
+                         location.hostname.startsWith('192.168.') || 
+                         location.hostname.startsWith('10.') || 
+                         location.hostname.startsWith('172.') || 
+                         location.port === '8787';
+
+      if (isLocalDev) {
+        navigator.serviceWorker.getRegistrations().then(registrations => {
+          for (let registration of registrations) {
+            registration.unregister().then(() => {
+              console.log('Local Service Worker unregistered for development caching bypass');
+            });
+          }
+        });
+      } else {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('sw.js')
+            .then(reg => console.log('Service Worker registered:', reg.scope))
+            .catch(err => console.error('Service Worker registration failed:', err));
+        });
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- 背景の発光装飾 -->
+  <div class="glow-wrapper">
+    <div class="ambient-glow" id="glow-1"></div>
+    <div class="ambient-glow" id="glow-2"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <div class="header-logo">
+        <i data-lucide="activity" class="logo-icon"></i>
+        <div class="logo-text-wrapper">
+          <h1>Nature Remo <span>Link</span></h1>
+          <span class="user-email-badge" id="user-email">ログイン情報を取得中...</span>
+        </div>
+      </div>
+      <div class="header-status" id="header-weather-status">
+        <div class="header-stat-item temp">
+          <i data-lucide="thermometer"></i>
+          <span id="header-temp">--.-</span>°C
+        </div>
+        <div class="header-stat-item hum">
+          <i data-lucide="droplets"></i>
+          <span id="header-hum">--.-</span>%
+        </div>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="app-main">
+      <!-- トークン未登録時の警告バナー -->
+      <div id="token-warning-banner" class="glass-panel warning-banner hidden">
+        <div class="warning-header">
+          <i data-lucide="alert-triangle" class="warning-icon"></i>
+          <h3>Nature Remo API トークンが登録されていません</h3>
+        </div>
+        <p class="warning-text">室温データの収集と家電操作を開始するには、設定画面からご自身の Nature Remo API アクセストークンを登録してください。</p>
+        <button class="submit-btn" onclick="switchTab('settings')" style="width: auto; padding: 10px 20px; margin-top: 10px;">
+          <i data-lucide="key-round"></i>トークン設定画面へ移動
+        </button>
+      </div>
+      <!-- ナビゲーションタブ -->
+      <nav class="nav-tabs">
+        <button class="nav-tab active" id="tab-dashboard" onclick="switchTab('dashboard')">
+          <i data-lucide="layout-dashboard"></i>ダッシュボード
+        </button>
+        <button class="nav-tab" id="tab-controls" onclick="switchTab('controls')">
+          <i data-lucide="tv"></i>家電操作
+        </button>
+        <button class="nav-tab" id="tab-settings" onclick="switchTab('settings')">
+          <i data-lucide="settings"></i>設定
+        </button>
+      </nav>
+
+      <!-- ダッシュボードビュー -->
+      <section id="view-dashboard" class="tab-view active">
+        <!-- クイックステータスカード -->
+        <div class="stats-grid">
+          <!-- 温度カード -->
+          <div class="stat-card" id="card-temp">
+            <div class="card-glow"></div>
+            <div class="card-header">
+              <span class="card-title">現在の温度</span>
+              <div class="card-icon temp-icon">
+                <i data-lucide="thermometer"></i>
+              </div>
+            </div>
+            <div class="card-value-container">
+              <span class="card-value" id="latest-temp">--.-</span>
+              <span class="card-unit">°C</span>
+            </div>
+            <div class="card-footer">
+              <span id="temp-status">読込中...</span>
+            </div>
+          </div>
+
+          <!-- 相対湿度カード -->
+          <div class="stat-card" id="card-hum">
+            <div class="card-glow"></div>
+            <div class="card-header">
+              <span class="card-title">現在の湿度 (相対)</span>
+              <div class="card-icon hum-icon">
+                <i data-lucide="droplets"></i>
+              </div>
+            </div>
+            <div class="card-value-container">
+              <span class="card-value" id="latest-hum">--.-</span>
+              <span class="card-unit">%</span>
+            </div>
+            <div class="card-footer">
+              <span id="hum-status">読込中...</span>
+            </div>
+          </div>
+
+          <!-- 絶対湿度カード -->
+          <div class="stat-card" id="card-abshum">
+            <div class="card-glow"></div>
+            <div class="card-header">
+              <span class="card-title">現在の絶対湿度</span>
+              <div class="card-icon abshum-icon">
+                <i data-lucide="wind"></i>
+              </div>
+            </div>
+            <div class="card-value-container">
+              <span class="card-value" id="latest-abshum">--.-</span>
+              <span class="card-unit">g/m³</span>
+            </div>
+            <div class="card-footer">
+              <span id="abshum-status">読込中...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- グラフセクション -->
+        <div class="chart-section glass-panel">
+          <div class="chart-header">
+            <h2>環境推移グラフ</h2>
+            <div class="chart-header-controls">
+              <!-- 期間フィルター -->
+              <div class="range-selector" id="range-filter">
+                <button class="range-btn" data-range="1h" id="btn-1h">1時間</button>
+                <button class="range-btn" data-range="12h" id="btn-12h">12時間</button>
+                <button class="range-btn active" data-range="24h" id="btn-24h">24時間</button>
+                <button class="range-btn" data-range="7d" id="btn-7d">7日間</button>
+                <button class="range-btn" data-range="30d" id="btn-30d">30日間</button>
+                <button class="range-btn" data-range="1y" id="btn-1y">1年間</button>
+                <button class="range-btn" data-range="all" id="btn-all">全期間</button>
+                <button class="range-btn" data-range="custom" id="btn-custom">カスタム</button>
+              </div>
+              <!-- スマホ表示用の期間選択プルダウン -->
+              <select class="range-select" id="range-filter-select">
+                <option value="1h">1時間</option>
+                <option value="12h">12時間</option>
+                <option value="24h" selected>24時間</option>
+                <option value="7d">7日間</option>
+                <option value="30d">30日間</option>
+                <option value="1y">1年間</option>
+                <option value="all">全期間</option>
+                <option value="custom">カスタム</option>
+              </select>
+              <!-- カスタム期間指定入力フォーム (初期状態は非表示) -->
+              <div class="custom-range-inputs hidden" id="custom-range-inputs">
+                <input type="date" id="custom-start-date" aria-label="開始日">
+                <span class="range-separator">〜</span>
+                <input type="date" id="custom-end-date" aria-label="終了日">
+                <button class="apply-btn" id="btn-apply-custom-range"><i data-lucide="check"></i>適用</button>
+              </div>
+            </div>
+          </div>
+          <!-- グラフ表示領域 -->
+          <div class="chart-container">
+            <canvas id="env-chart"></canvas>
+            <div id="chart-loading" class="chart-overlay">
+              <div class="spinner"></div>
+              <p>データを読み込んでいます...</p>
+            </div>
+            <div id="chart-empty" class="chart-overlay hidden">
+              <i data-lucide="alert-circle"></i>
+              <p>表示するデータがありません。データ蓄積を開始するまでお待ちください。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 家電操作ビュー -->
+      <section id="view-controls" class="tab-view">
+        <div class="settings-container glass-panel">
+          <div class="controls-header-row">
+            <h2><i data-lucide="tv"></i> 家電操作パネル</h2>
+            <button class="range-btn" id="btn-toggle-edit-mode" style="display:flex;align-items:center;gap:6px;font-size:12px;padding:6px 12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:8px;color:var(--text-secondary);cursor:pointer;transition:var(--transition);">
+              <i data-lucide="edit-3" style="width:14px;height:14px;"></i>アイコン設定
+            </button>
+          </div>
+          <p class="settings-desc">Nature Remoに登録されている家電（エアコン、照明、テレビ、その他）をリモコン操作します。</p>
+
+          <!-- 家電切り替えタブ -->
+          <div class="appliance-tabs" id="appliance-tabs-container">
+            <!-- JavaScriptで動的に追加されます -->
+          </div>
+          <!-- スマホ表示用の家電切り替えプルダウン -->
+          <select class="appliance-select-mobile" id="appliance-select-mobile">
+            <!-- JavaScriptで動的に追加されます -->
+          </select>
+
+          <!-- 各家電操作パネル表示領域 -->
+          <div class="appliance-panels" id="appliance-panels-container">
+            <div id="controls-loading" class="controls-overlay">
+              <div class="spinner"></div>
+              <p>家電情報を読み込んでいます...</p>
+            </div>
+            <div id="controls-empty" class="controls-overlay hidden">
+              <i data-lucide="info"></i>
+              <p>操作可能な家電が見つかりません。Nature Remoに家電を登録してください。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- エアコン詳細設定用モーダル -->
+        <div id="aircon-modal" class="modal">
+          <div class="modal-content glass-panel">
+            <div class="modal-header">
+              <h3>エアコン詳細設定 (<span id="modal-ac-mode">冷房</span>)</h3>
+              <button class="modal-close-btn" id="btn-close-ac-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body">
+              <div class="modal-form-item">
+                <label for="modal-ac-temp">設定温度</label>
+                <select id="modal-ac-temp"></select>
+              </div>
+              <div class="modal-form-item">
+                <label for="modal-ac-vol">風量</label>
+                <select id="modal-ac-vol"></select>
+              </div>
+              <div class="modal-form-item">
+                <label for="modal-ac-dir">風向</label>
+                <select id="modal-ac-dir"></select>
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="cancel-btn" id="btn-cancel-ac-modal">キャンセル</button>
+              <button class="apply-btn-large" id="btn-apply-ac-modal">送信</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- アイコン選択用モーダル -->
+        <div id="icon-picker-modal" class="modal">
+          <div class="modal-content glass-panel" style="max-width:440px;">
+            <div class="modal-header">
+              <h3>ボタンのアイコンを変更</h3>
+              <button class="modal-close-btn" id="btn-close-icon-modal"><i data-lucide="x"></i></button>
+            </div>
+            <div class="modal-body" style="gap:12px;">
+              <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">このボタンに設定するアイコンを選択してください。</p>
+              <div class="icon-picker-grid" id="icon-picker-grid" style="display:grid;grid-template-columns:repeat(6, 1fr);gap:10px;max-height:280px;overflow-y:auto;padding-right:4px;">
+                <!-- JavaScriptで動的にアイコンが並びます -->
+              </div>
+            </div>
+            <div class="modal-footer">
+              <button class="cancel-btn" id="btn-cancel-icon-modal">キャンセル</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 設定ビュー -->
+      <section id="view-settings" class="tab-view">
+        <!-- APIトークン設定パネル -->
+        <div class="settings-container glass-panel">
+          <h2><i data-lucide="key-round"></i> Nature Remo API トークン登録</h2>
+          <p class="settings-desc">本システムで室温データの自動記録や家電操作を行うため、ご自身の Nature Remo API トークンを登録してください。登録されたトークンはサーバー側で安全に暗号化されて保存されます。</p>
+          
+          <form id="token-form" onsubmit="saveApiToken(event)">
+            <div class="setting-item">
+              <div class="setting-info">
+                <label for="api-token-input">API アクセストークン</label>
+                <span>トークンは <a href="https://home.nature.global/" target="_blank" rel="noopener">Nature Remo Cloud API</a> から生成（Generate Access Token）できます。</span>
+              </div>
+              <div class="setting-control">
+                <input type="password" id="api-token-input" placeholder="Nature Remo APIトークンを入力" required style="width: 100%; background: rgba(0,0,0,0.2); border: 1px solid var(--panel-border); color: var(--text-primary); padding: 10px 14px; border-radius: 8px; font-family: monospace;">
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="submit-btn" id="btn-save-token">
+                <i data-lucide="save"></i>トークンを登録・更新
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="settings-container glass-panel">
+          <h2><i data-lucide="sliders"></i> システム設定</h2>
+          <p class="settings-desc">Nature Remoの温度・湿度データを長期間保存するためのアーカイブ設定を行います。</p>
+
+          <form id="settings-form" onsubmit="saveSettings(event)">
+            <div class="setting-item">
+              <div class="setting-info">
+                <label for="archive-retention-days">生データ保管期間 (1分値)</label>
+                <span>指定した期間を過ぎたデータは、1時間の平均値に自動集約（ロールアップ）され、生データは削除されます。</span>
+              </div>
+              <div class="setting-control">
+                <select id="archive-retention-days" name="archive_retention_days">
+                  <option value="30">30日間</option>
+                  <option value="90">90日間</option>
+                  <option value="180">180日間</option>
+                  <option value="365" selected>1年間 (365日)</option>
+                  <option value="730">2年間 (730日)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="submit-btn" id="btn-save-settings">
+                <i data-lucide="save"></i>設定を保存
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- デバッグ・ステータスパネル -->
+        <div class="settings-container glass-panel info-panel">
+          <h2><i data-lucide="database"></i> データベース情報</h2>
+          <div class="info-grid">
+            <div class="info-item">
+              <span class="info-label">生データ容量 (推定)</span>
+              <span class="info-val" id="db-raw-estimate">--</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">アーカイブ容量 (推定)</span>
+              <span class="info-val" id="db-archive-estimate">無制限 (D1容量: 5GBまで)</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">次回ロールアップ予定</span>
+              <span class="info-val">毎日 午前3時 (JST)</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <p>&copy; 2026 Nature Remo Graph - Cloudflare Workers + D1 Powered</p>
+    </footer>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- アプリスクリプト -->
+  <script src="app.js"></script>
+</body>
+</html>

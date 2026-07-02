@@ -1,0 +1,12 @@
+# 依存パッケージ
+node_modules/
+
+# Cloudflare Wrangler の状態・キャッシュ
+.wrangler/
+.assetsignore
+
+# ローカル環境変数 (APIキーなどの機密情報を含むため絶対にコミットしないこと)
+.dev.vars
+
+# ビルド成果物 (必要に応じて)
+dist/

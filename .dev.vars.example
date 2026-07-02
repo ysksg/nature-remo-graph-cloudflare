@@ -1,0 +1,3 @@
+# Nature Remoのアクセストークンをここに貼り付け、ファイル名を「.dev.vars」に変更してください
+# 注意: このファイルは機密情報を含むため、Gitコミット対象から除外（.gitignore）してください
+NATURE_REMO_API_TOKEN="your_nature_remo_access_token_here"

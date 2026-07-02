@@ -1,0 +1,22 @@
+{
+  "name": "Nature Remo Graph",
+  "short_name": "RemoGraph",
+  "description": "Nature Remoの温湿度・絶対湿度の長期保存と家電操作ダッシュボード",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0914",
+  "theme_color": "#0b0914",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ]
+}

@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title></title><!-- Page title removed -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 10px; /* Reduced padding */
+            box-sizing: border-box;
+        }
+        .container {
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 20px; /* Reduced padding */
+            width: 100%;
+            max-width: 920px; /* Max width for content */
+            box-sizing: border-box;
+        }
+        .settings-button-wrapper {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        .control-button {
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease, transform 0.1s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            text-align: center;
+            flex-shrink: 0;
+            box-sizing: border-box;
+            white-space: normal; /* Allow text wrapping */
+            height: auto;
+            min-height: 44px;
+            overflow: hidden;
+            font-size: 0.9em;
+            line-height: 1.2;
+        }
+        .control-button span.icon {
+            font-size: 1.2em;
+            line-height: 1;
+        }
+        .preset-button {
+            background-color: #4f46e5; /* Indigo */
+            color: white;
+        }
+        .preset-button:hover {
+            background-color: #4338ca;
+            transform: translateY(-2px);
+        }
+        .custom-button {
+            background-color: #10b981; /* Green */
+            color: white;
+        }
+        .custom-button:hover {
+            background-color: #059669;
+            transform: translateY(-2px);
+        }
+
+        .control-button:active {
+            transform: translateY(0);
+            box-shadow: none;
+        }
+
+        .message-box {
+            background-color: #fff3cd;
+            color: #664d03;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-top: 0;
+            display: none;
+            border: 1px solid #ffecb5;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .message-box.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .message-box.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: auto;
+            padding: 30px;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+        .close-button {
+            color: #aaa;
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close-button:hover,
+        .close-button:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .modal-select, .modal-input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .modal-button-group {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .modal-button {
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+        .modal-button-primary {
+            background-color: #4f46e5;
+            color: white;
+        }
+        .modal-button-primary:hover {
+            background-color: #4338ca;
+        }
+        .modal-button-secondary {
+            background-color: #e5e7eb;
+            color: #4b5563;
+        }
+        .modal-button-secondary:hover {
+            background-color: #d1d5db;
+        }
+
+        /* Appliance Card Styles */
+        .appliance-card {
+            background-color: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .appliance-card h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #374151;
+            margin-bottom: 10px;
+        }
+        .appliance-card .buttons-wrapper {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr)); /* Use minmax to prevent overflow on small screens */
+            gap: 10px;
+        }
+        /* Settings button specific style */
+        #openSettingsBtn {
+            width: 50px;
+            height: 50px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8em;
+            padding: 0;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            background-color: #4f46e5;
+            color: white;
+        }
+        #openSettingsBtn:hover {
+            background-color: #4338ca;
+            transform: translateY(-2px);
+        }
+        #openSettingsBtn:active {
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            transform: translateY(0);
+        }
+
+        /* Tab styles (for small screens) */
+        .tabs-container {
+            display: flex;
+            border-bottom: 2px solid #e5e7eb;
+            margin-bottom: 20px;
+            overflow-x: auto; /* Allow horizontal scrolling */
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+        .tabs-container::-webkit-scrollbar {
+            display: none;
+        }
+        .tab-button {
+            padding: 10px 20px;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            font-weight: 500;
+            color: #6b7280;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            flex-shrink: 0; /* Prevent shrinking */
+            flex-grow: 0; /* Prevent growing */
+            flex-basis: auto;
+            text-align: center;
+        }
+        .tab-button:hover {
+            color: #4f46e5;
+            border-color: #a5b4fc;
+        }
+        .tab-button.active {
+            color: #4f46e5;
+            border-color: #4f46e5;
+            font-weight: 600;
+            background-color: #f3f4f6;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+        .tab-content-container {
+            padding: 10px 0;
+            display: grid; /* Default to grid for small screens */
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+            gap: 20px;
+        }
+        .tab-pane {
+            display: none;
+        }
+        .tab-pane.active {
+            display: grid; /* Show as grid when active */
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+            gap: 20px;
+        }
+
+        /* Responsive adjustments */
+        /* Hide tabs and show all cards side-by-side on larger screens */
+        @media (min-width: 768px) { /* Adjust breakpoint as needed */
+            .tabs-container, .tab-content-container {
+                display: none;
+            }
+            #applianceGridOnly { /* New container for non-tabbed grid */
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr)); /* Max 2 columns */
+                gap: 20px;
+                padding: 0; /* No extra padding for this container */
+            }
+        }
+
+        /* Show tabs and hide non-tabbed grid on smaller screens */
+        @media (max-width: 767px) {
+            .tabs-container {
+                display: flex; /* Ensure tabs are displayed in a row */
+            }
+            .tab-content-container {
+                display: grid; /* Revert to grid layout for tab content */
+            }
+            #applianceGridOnly {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Message box is now fixed at the top, moved outside the main container for clarity -->
+        <div id="messageBox" class="message-box" role="alert"></div>
+
+        <div class="button-section">
+            <div id="applianceInterfaceContainer">
+                <!-- Content will be dynamically loaded here -->
+                <p class="text-gray-500 text-center">設定からAPIトークンを入力し、家電情報を取得してください。</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fixed Settings Button -->
+    <div class="settings-button-wrapper">
+        <button id="openSettingsBtn">
+            &#x2699;&#xFE0F; <!-- Gear icon -->
+        </button>
+    </div>
+
+    <div id="airconModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="closeAirconModal">&times;</span>
+            <h3 class="text-xl font-bold mb-4">エアコン設定</h3>
+            <p class="mb-4">モード: <span id="modalCurrentMode" class="font-semibold text-indigo-700"></span></p>
+
+            <label for="modalTemperature" class="block text-gray-700 font-medium mb-2">温度:</label>
+            <select id="modalTemperature" class="modal-select">
+                </select>
+
+            <label for="modalVolume" class="block text-gray-700 font-medium mb-2">風量:</label>
+            <select id="modalVolume" class="modal-select">
+                </select>
+
+            <label for="modalDirection" class="block text-gray-700 font-medium mb-2">風向:</label>
+            <select id="modalDirection" class="modal-select">
+                </select>
+
+            <div class="modal-button-group">
+                <button id="cancelAirconSettings" class="modal-button modal-button-secondary">キャンセル</button>
+                <button id="applyAirconSettings" class="modal-button modal-button-primary">設定</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="settingsModal" class="modal">
+        <div class="modal-content">
+            <span class="close-button" id="closeSettingsModal">&times;</span>
+            <h3 class="text-xl font-bold mb-4">設定</h3>
+            <label for="settingsApiToken" class="block text-gray-700 font-medium mb-2">Nature Remo API トークン:</label>
+            <input
+                type="password"
+                id="settingsApiToken"
+                class="modal-input"
+                placeholder="APIトークンを入力してください"
+            />
+            <div class="modal-button-group">
+                <button id="clearSettingsTokenBtn" class="modal-button modal-button-secondary">トークンをクリア</button>
+                <button id="saveAndFetchBtn" class="modal-button modal-button-primary">保存して家電情報を取得</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        document.addEventListener('DOMContentLoaded', () => {
+            const applianceInterfaceContainer = document.getElementById('applianceInterfaceContainer');
+            const loadingMessage = document.getElementById('loadingMessage');
+            const messageBox = document.getElementById('messageBox');
+
+            const airconModal = document.getElementById('airconModal');
+            const closeAirconModalBtn = document.getElementById('closeAirconModal');
+            const modalCurrentModeSpan = document.getElementById('modalCurrentMode');
+            const modalTemperatureSelect = document.getElementById('modalTemperature');
+            const modalVolumeSelect = document.getElementById('modalVolume');
+            const modalDirectionSelect = document.getElementById('modalDirection');
+            const cancelAirconSettingsBtn = document.getElementById('cancelAirconSettings');
+            const applyAirconSettingsBtn = document.getElementById('applyAirconSettings');
+
+            const settingsModal = document.getElementById('settingsModal');
+            const closeSettingsModalBtn = document.getElementById('closeSettingsModal');
+            const settingsApiTokenInput = document.getElementById('settingsApiToken');
+            const saveAndFetchBtn = document.getElementById('saveAndFetchBtn');
+            const clearSettingsTokenBtn = document.getElementById('clearSettingsTokenBtn');
+            const openSettingsBtn = document.getElementById('openSettingsBtn');
+
+            let draggedItem = null;
+            let currentAppliance = null;
+
+            const iconMap = {
+                'power-off': '&#x23FB;&#xFE0F;', 'power': '&#x23FB;&#xFE0F;', 'off': '&#x1F6AB;', 'on': '&#x1F4A1;', 'signal': '&#x1F4F6;', 'default': '&#x2605;',
+                'cool': '&#x2744;&#xFE0F;', 'warm': '&#x1F525;', 'dry': '&#x1F4A7;', 'auto': '&#x2699;&#xFE0F;', 'blow': '&#x1F4A8;', 'temperature': '&#x1F321;&#xFE0F;',
+                'night': '&#x1F319;', 'bright-up': '&#x2600;&#xFE0F;', 'bright-down': '&#x1F311;', 'colortemp-down': '&#x1F9E1;', 'colortemp-up': '&#x1F535;',
+                'select-input-src': '&#x1F4FA;', 'mute': '&#x1F507;', 'ch-up': '&#x2795;', 'ch-down': '&#x2796;', 'vol-up': '&#x1F50A;', 'vol-down': '&#x1F509;',
+                'タイマー': '&#x23F1;&#xFE0F;', '時間': '&#x23F1;&#xFE0F;', '風量': '&#x1F4A8;', '強風': '&#x1F4A8;', '弱風': '&#x1F4A8;', '微風': '&#x1F4A8;', '＋': '&#x2795;', '－': '&#x2796;',
+                '就寝': '&#x1F31B;', 'おやすみ': '&#x1F31B;', 'リズム': '&#x1F4A8;', '首振り': '&#x2194;&#xFE0F;', '左右': '&#x2194;&#xFE0F;', '上下': '&#x2195;&#xFE0F;',
+                '上': '&#x2B06;&#xFE0F;', '下': '&#x2B07;&#xFE0F;', '左': '&#x2B05;&#xFE0F;', '右': '&#x27A1;&#xFE0F;', 'ホーム': '&#x1F3E0;', '消音': '&#x1F507;', '設定': '&#x2699;&#xFE0F;',
+                'Youtube': '&#x25B6;&#xFE0F;', 'Amazon Prime': '&#x1F4E6;', 'Amazon': '&#x1F4E6;', '電源': '&#x23FB;&#xFE0F;', '点灯': '&#x1F4A1;', '消灯': '&#x1F6AB;', '常夜灯': '&#x1F319;',
+                '冷房': '&#x2744;&#xFE0F;', '暖房': '&#x1F525;', '除湿': '&#x1F4A7;', '自動': '&#x2699;&#xFE0F;', '送風': '&#x1F4A8;', '明るく': '&#x2600;&#xFE0F;', '暗く': '&#x1F311;',
+                '暖かい色': '&#x1F9E1;', '白い色': '&#x1F535;', 'ミュート': '&#x1F507;', '音量': '&#x1F50A;', 'チャンネル': '&#x1F4FA;', '決定': '&#x2705;', '戻る': '&#x2B05;&#xFE0F;', '入力切替': '&#x1F4FA;',
+            };
+
+            function getButtonIconHtml(buttonType, buttonValue, buttonText = '') {
+                let icon = '';
+                if (buttonType === 'signal') {
+                    const lowerCaseButtonText = buttonText.toLowerCase();
+                    for (const keyword in iconMap) {
+                        if (lowerCaseButtonText.includes(keyword.toLowerCase())) {
+                            icon = iconMap[keyword];
+                            break;
+                        }
+                    }
+                    if (!icon) icon = iconMap['signal'];
+                } else {
+                    icon = iconMap[buttonValue] || '';
+                }
+                return icon;
+            }
+
+            function showMessage(message, type = 'info') {
+                if (messageBox) {
+                    messageBox.textContent = message;
+                    messageBox.className = 'message-box';
+                    if (type === 'error') {
+                        messageBox.classList.add('error');
+                    } else if (type === 'success') {
+                        messageBox.classList.add('success');
+                    }
+                    messageBox.style.display = 'block';
+                    setTimeout(() => {
+                        messageBox.style.display = 'none';
+                    }, 5000);
+                } else {
+                    console.error('MessageBox element not found for displaying message:', message);
+                }
+            }
+
+            /**
+             * Nature Remo APIへのリクエストを送信する汎用関数
+             * @param {string} endpoint - APIのエンドポイント (例: 'appliances')
+             * @param {object} options - fetch APIに渡すオプション
+             * @param {string} operationName - ユーザーに表示する操作名 (例: 「冷房」)
+             * @returns {Promise<object|null>} 成功時はレスポンスのJSONデータ、失敗時はnull
+             */
+            async function sendApiRequest(endpoint, options = {}, operationName) {
+                const apiToken = localStorage.getItem('natureRemoApiToken');
+                if (!apiToken) {
+                    showMessage('APIトークンが設定されていません。設定からトークンを保存してください。', 'error');
+                    return null;
+                }
+
+                const BASE_URL = 'https://api.nature.global/1';
+                const url = `${BASE_URL}/${endpoint}`;
+                
+                const defaultHeaders = { 'Authorization': `Bearer ${apiToken}` };
+
+                const config = {
+                    ...options,
+                    headers: { ...defaultHeaders, ...options.headers },
+                };
+
+                console.log(`Sending API Request to ${endpoint}:`, config);
+                
+                try {
+                    if (operationName) showMessage(`「${operationName}」を送信中...`, 'info');
+                    const response = await fetch(url, config);
+
+                    if (response.ok) {
+                        if (operationName) showMessage(`「${operationName}」が正常に送信されました！`, 'success');
+                        // ボディが空の場合もあるため、エラーを許容する
+                        try {
+                            return await response.json();
+                        } catch (e) {
+                            return {}; // JSONパースに失敗した場合は空のオブジェクトを返す
+                        }
+                    } else {
+                        const errorData = await response.json();
+                        const errorMessage = `「${operationName}」の送信に失敗しました: ${errorData.message || response.statusText}`;
+                        showMessage(errorMessage, 'error');
+                        console.error('API Error:', errorData);
+                        return null;
+                    }
+                } catch (error) {
+                    const errorMessage = `「${operationName}」の送信中にエラーが発生しました: ${error.message}`;
+                    showMessage(errorMessage, 'error');
+                    console.error('Fetch Error:', error);
+                    return null;
+                }
+            }
+
+            async function sendSignal(signalId, signalName) {
+                await sendApiRequest(`signals/${signalId}/send`, { method: 'POST' }, signalName);
+            }
+
+            async function sendAirConCommand(applianceId, settings, buttonName) {
+                const formData = new URLSearchParams();
+                if (settings.mode) formData.append('operation_mode', settings.mode);
+                if (settings.temp) formData.append('temperature', settings.temp);
+                if (settings.vol) formData.append('air_volume', settings.vol);
+                if (settings.dir) formData.append('air_direction', settings.dir);
+                if (settings.button) formData.append('button', settings.button);
+                
+                await sendApiRequest(`appliances/${applianceId}/aircon_settings`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData.toString()
+                }, buttonName);
+            }
+
+            async function sendLightCommand(applianceId, button, buttonName) {
+                await sendApiRequest(`appliances/${applianceId}/light`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ button: button }).toString()
+                }, buttonName);
+            }
+
+            async function sendTvCommand(applianceId, button, buttonName) {
+                await sendApiRequest(`appliances/${applianceId}/tv`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({ button: button }).toString()
+                }, buttonName);
+            }
+
+            function createDraggableButton(text, clickHandler, dataset = {}) {
+                const button = document.createElement('button');
+                const buttonType = dataset.type;
+
+                if (buttonType === 'signal') {
+                    button.classList.add('custom-button');
+                } else {
+                    button.classList.add('preset-button');
+                }
+                button.classList.add('control-button');
+
+                const iconHtml = getButtonIconHtml(buttonType, dataset.mode || dataset.button, text);
+                if (iconHtml) {
+                    const iconSpan = document.createElement('span');
+                    iconSpan.innerHTML = iconHtml;
+                    iconSpan.classList.add('mr-2', 'icon');
+                    button.appendChild(iconSpan);
+                }
+
+                const textSpan = document.createElement('span');
+                textSpan.textContent = text;
+                button.appendChild(textSpan);
+
+                button.draggable = false;
+                for (const key in dataset) {
+                    button.dataset[key] = dataset[key];
+                }
+                button.addEventListener('click', clickHandler);
+                return button;
+            }
+
+            function showAirconSettingsModal(appliance, mode) {
+                currentAppliance = appliance;
+                modalCurrentModeSpan.textContent = {
+                    'cool': '冷房', 'warm': '暖房', 'dry': '除湿', 'auto': '自動', 'blow': '送風'
+                }[mode];
+
+                modalTemperatureSelect.innerHTML = '';
+                modalVolumeSelect.innerHTML = '';
+                modalDirectionSelect.innerHTML = '';
+
+                const airconRange = appliance.aircon.range.modes[mode];
+
+                let defaultTemp = '';
+                let defaultVol = 'auto';
+
+                if (mode === 'cool' || mode === 'dry') {
+                    defaultTemp = '25';
+                } else if (mode === 'warm') {
+                    defaultTemp = '22';
+                }
+
+                if (airconRange && airconRange.temp && airconRange.temp.length > 0) {
+                    modalTemperatureSelect.disabled = false;
+                    airconRange.temp.forEach(temp => {
+                        const option = document.createElement('option');
+                        option.value = temp;
+                        option.textContent = `${temp}°C`;
+                        modalTemperatureSelect.appendChild(option);
+                    });
+
+                    if (defaultTemp && airconRange.temp.includes(defaultTemp)) {
+                        modalTemperatureSelect.value = defaultTemp;
+                    } else if (appliance.aircon.settings?.temp && airconRange.temp.includes(appliance.aircon.settings.temp)) {
+                        modalTemperatureSelect.value = appliance.aircon.settings.temp;
+                    } else {
+                        modalTemperatureSelect.value = airconRange.temp[0];
+                    }
+                } else {
+                    modalTemperatureSelect.disabled = true;
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = '温度設定なし';
+                    modalTemperatureSelect.appendChild(option);
+                }
+
+                if (airconRange && airconRange.vol && airconRange.vol.length > 0) {
+                    modalVolumeSelect.disabled = false;
+                    airconRange.vol.forEach(vol => {
+                        const option = document.createElement('option');
+                        option.value = vol;
+                        option.textContent = vol === 'auto' ? '自動' : vol;
+                        modalVolumeSelect.appendChild(option);
+                    });
+                    if (defaultVol && airconRange.vol.includes(defaultVol)) {
+                        modalVolumeSelect.value = defaultVol;
+                    } else if (appliance.aircon.settings?.vol && airconRange.vol.includes(appliance.aircon.settings.vol)) {
+                        modalVolumeSelect.value = appliance.aircon.settings.vol;
+                    } else {
+                        modalVolumeSelect.value = airconRange.vol[0];
+                    }
+                } else {
+                    modalVolumeSelect.disabled = true;
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = '風量設定なし';
+                    modalVolumeSelect.appendChild(option);
+                }
+
+                if (airconRange && airconRange.dir && airconRange.dir.length > 0) {
+                    modalDirectionSelect.disabled = false;
+                    airconRange.dir.forEach(dir => {
+                        const option = document.createElement('option');
+                        option.value = dir;
+                        option.textContent = dir === 'auto' ? '自動' : dir;
+                        modalDirectionSelect.appendChild(option);
+                    });
+                    if (appliance.aircon.settings?.dir && airconRange.dir.includes(appliance.aircon.settings.dir)) {
+                        modalDirectionSelect.value = appliance.aircon.settings.dir;
+                    } else {
+                        modalDirectionSelect.value = airconRange.dir[0];
+                    }
+                } else {
+                    modalDirectionSelect.disabled = true;
+                    const option = document.createElement('option');
+                    option.value = '';
+                    option.textContent = '風向設定なし';
+                    modalDirectionSelect.appendChild(option);
+                }
+
+                airconModal.style.display = 'flex';
+            }
+
+            applyAirconSettingsBtn.addEventListener('click', () => {
+                const modeMap = {
+                    '冷房': 'cool', '暖房': 'warm', '除湿': 'dry', '自動': 'auto', '送風': 'blow'
+                };
+                const mode = modeMap[modalCurrentModeSpan.textContent];
+
+                const settings = { mode: mode };
+                if (!modalTemperatureSelect.disabled && modalTemperatureSelect.value !== '') settings.temp = modalTemperatureSelect.value;
+                if (!modalVolumeSelect.disabled && modalVolumeSelect.value !== '') settings.vol = modalVolumeSelect.value;
+                if (!modalDirectionSelect.disabled && modalDirectionSelect.value !== '') settings.dir = modalDirectionSelect.value;
+
+                const displayTemp = settings.temp ? `${settings.temp}°C` : '';
+                const displayVol = settings.vol ? `風量:${settings.vol}` : '';
+                const displayDir = settings.dir ? `風向:${settings.dir}` : '';
+                const buttonName = `${modalCurrentModeSpan.textContent} ${displayTemp} ${displayVol} ${displayDir}`.trim().replace(/\s\s+/g, ' ');
+
+                sendAirConCommand(currentAppliance.id, settings, buttonName);
+                airconModal.style.display = 'none';
+            });
+
+            closeAirconModalBtn.addEventListener('click', () => airconModal.style.display = 'none');
+            cancelAirconSettingsBtn.addEventListener('click', () => airconModal.style.display = 'none');
+            window.addEventListener('click', (event) => { if (event.target == airconModal) airconModal.style.display = 'none'; });
+
+            openSettingsBtn.addEventListener('click', () => {
+                settingsApiTokenInput.value = localStorage.getItem('natureRemoApiToken') || '';
+                settingsModal.style.display = 'flex';
+            });
+            closeSettingsModalBtn.addEventListener('click', () => settingsModal.style.display = 'none');
+
+            saveAndFetchBtn.addEventListener('click', () => {
+                const token = settingsApiTokenInput.value.trim();
+                if (token) {
+                    localStorage.setItem('natureRemoApiToken', token);
+                    showMessage('APIトークンが保存されました！家電情報を取得します。', 'success');
+                    fetchAppliances();
+                } else {
+                    localStorage.removeItem('natureRemoApiToken');
+                    showMessage('APIトークンがクリアされました。', 'info');
+                    if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '<p class="text-gray-500 text-center">設定からAPIトークンを入力し、家電情報を取得してください。</p>';
+                }
+                settingsModal.style.display = 'none';
+            });
+
+            clearSettingsTokenBtn.addEventListener('click', () => {
+                localStorage.removeItem('natureRemoApiToken');
+                settingsApiTokenInput.value = '';
+                showMessage('APIトークンがクリアされました。', 'info');
+                if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '<p class="text-gray-500 text-center">設定からAPIトークンを入力し、家電情報を取得してください。</p>';
+                settingsModal.style.display = 'none';
+            });
+
+            window.addEventListener('click', (event) => { if (event.target == settingsModal) settingsModal.style.display = 'none'; });
+
+            function showTab(tabId) {
+                document.querySelectorAll('.tab-button').forEach(button => {
+                    if (button.dataset.tab === tabId) button.classList.add('active');
+                    else button.classList.remove('active');
+                });
+                document.querySelectorAll('.tab-pane').forEach(pane => {
+                    if (pane.id === tabId) pane.classList.add('active');
+                    else pane.classList.remove('active');
+                });
+            }
+
+            async function fetchAppliances() {
+                const apiToken = localStorage.getItem('natureRemoApiToken');
+                if (!apiToken) {
+                    showMessage('APIトークンが設定されていません。設定からトークンを保存してください。', 'error');
+                    if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '<p class="text-gray-500 text-center">設定からAPIトークンを入力し、家電情報を取得してください。</p>';
+                    return;
+                }
+
+                if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '';
+
+                const tabsContainer = document.createElement('div');
+                tabsContainer.id = 'applianceTabs';
+                tabsContainer.className = 'tabs-container';
+                if (applianceInterfaceContainer) applianceInterfaceContainer.appendChild(tabsContainer);
+
+                const tabContentContainer = document.createElement('div');
+                tabContentContainer.id = 'applianceTabContent';
+                tabContentContainer.className = 'tab-content-container';
+                if (applianceInterfaceContainer) applianceInterfaceContainer.appendChild(tabContentContainer);
+
+                // New container for non-tabbed grid (for larger screens)
+                const applianceGridOnly = document.createElement('div');
+                applianceGridOnly.id = 'applianceGridOnly';
+                if (applianceInterfaceContainer) applianceInterfaceContainer.appendChild(applianceGridOnly);
+
+
+                if (loadingMessage) loadingMessage.classList.remove('hidden');
+                showMessage('', 'info');
+
+                try {
+                    const appliances = await sendApiRequest('appliances', { method: 'GET' }, null);
+
+                    if (!appliances) {
+                        throw new Error('家電情報の取得に失敗しました。APIからの応答がありません。');
+                    }
+
+                    console.log('Appliances fetched successfully:', appliances);
+
+                    if (appliances.length === 0) {
+                        if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '<p class="text-gray-500 text-center">登録されている家電が見つかりませんでした。</p>';
+                        showMessage('登録されている家電が見つかりませんでした。', 'info');
+                        return;
+                    }
+
+                    appliances.forEach((appliance, index) => {
+                        const tabId = `appliance-${appliance.id}`;
+
+                        // Create Tab Button
+                        const tabButton = document.createElement('button');
+                        tabButton.className = 'tab-button';
+                        tabButton.textContent = appliance.nickname;
+                        tabButton.dataset.tab = tabId;
+                        tabButton.addEventListener('click', () => showTab(tabId));
+                        if (tabsContainer) tabsContainer.appendChild(tabButton);
+
+                        // Create Tab Content Pane
+                        const tabPane = document.createElement('div');
+                        tabPane.id = tabId;
+                        tabPane.className = 'tab-pane';
+                        if (tabContentContainer) tabContentContainer.appendChild(tabPane);
+
+                        // Create Appliance Card (common content for both tabbed and non-tabbed views)
+                        const createCardContent = (applianceData) => {
+                            const card = document.createElement('div');
+                            card.className = 'appliance-card';
+                            card.dataset.applianceId = applianceData.id;
+                            // Removed <h3>${applianceData.nickname}</h3>
+                            card.innerHTML = `<div class="buttons-wrapper"></div>`;
+                            const wrapper = card.querySelector('.buttons-wrapper');
+
+                            // Handle custom signals
+                            applianceData.signals.forEach(signal => {
+                                const button = createDraggableButton(signal.name, () => sendSignal(signal.id, signal.name), {
+                                    signalId: signal.id, signalName: signal.name, applianceId: applianceData.id, applianceName: applianceData.nickname, type: 'signal'
+                                });
+                                wrapper.appendChild(button);
+                            });
+
+                            // Handle preset appliances (AC, Light, TV)
+                            if (applianceData.type === 'AC' && applianceData.aircon) {
+                                let acPowerOffButton = createDraggableButton('AC OFF', () => sendAirConCommand(applianceData.id, { button: 'power-off' }, 'AC OFF'), {
+                                    applianceId: applianceData.id, applianceName: applianceData.nickname, type: 'ac-power-off', button: 'power-off'
+                                });
+                                wrapper.appendChild(acPowerOffButton);
+
+                                const modalModes = ['cool', 'dry', 'warm', 'blow', 'auto'];
+                                modalModes.forEach(mode => {
+                                    if (applianceData.aircon.range.modes[mode]) {
+                                        const buttonText = { 'cool': '冷房', 'warm': '暖房', 'dry': '除湿', 'auto': '自動', 'blow': '送風' }[mode];
+                                        const button = createDraggableButton(buttonText, () => showAirconSettingsModal(applianceData, mode), {
+                                            applianceId: applianceData.id, applianceName: applianceData.nickname, type: 'ac-mode-modal', mode: mode
+                                        });
+                                        wrapper.appendChild(button);
+                                    }
+                                });
+                            } else if (applianceData.type === 'LIGHT' && applianceData.light) {
+                                applianceData.light.buttons.forEach(lightButton => {
+                                    const button = createDraggableButton(lightButton.label, () => sendLightCommand(applianceData.id, lightButton.name, lightButton.label), {
+                                        applianceId: applianceData.id, applianceName: applianceData.nickname, type: 'light-preset', button: lightButton.name
+                                    });
+                                    wrapper.appendChild(button);
+                                });
+                            } else if (applianceData.type === 'TV' && applianceData.tv) {
+                                const tvCommands = [
+                                    { name: '電源', button: 'power' }, { name: '入力切替', button: 'select-input-src' }, { name: 'ミュート', button: 'mute' },
+                                    { name: 'チャンネルUP', button: 'ch-up' }, { name: 'チャンネルDOWN', button: 'ch-down' }, { name: '音量UP', button: 'vol-up' }, { name: '音量DOWN', button: 'vol-down' }
+                                ];
+                                tvCommands.forEach(tvCmd => {
+                                    const button = createDraggableButton(tvCmd.name, () => sendTvCommand(applianceData.id, tvCmd.button, tvCmd.name), {
+                                        applianceId: applianceData.id, applianceName: applianceData.nickname, type: 'tv-preset', button: tvCmd.button
+                                    });
+                                    wrapper.appendChild(button);
+                                });
+                            }
+                            return card;
+                        };
+
+                        // Append to tab pane
+                        tabPane.appendChild(createCardContent(appliance));
+
+                        // Append to non-tabbed grid (clone to ensure separate DOM elements)
+                        const clonedCard = createCardContent(appliance);
+                        // Add appliance nickname to cloned card for non-tabbed view
+                        const clonedCardTitle = document.createElement('h3');
+                        clonedCardTitle.textContent = appliance.nickname;
+                        clonedCard.prepend(clonedCardTitle); // Add title back to cloned card
+                        if (applianceGridOnly) applianceGridOnly.appendChild(clonedCard);
+                    });
+
+                    // Activate the first tab by default
+                    if (appliances.length > 0) {
+                        showTab(`appliance-${appliances[0].id}`);
+                    } else {
+                        if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '<p class="text-gray-500 text-center">登録されている家電が見つかりませんでした。</p>';
+                    }
+
+                    showMessage('家電情報が正常に読み込まれました！', 'success');
+
+                } catch (error) {
+                    console.error('Error fetching appliances:', error);
+                    if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = `<p class="text-red-500 text-center">エラー: ${error.message}</p>`;
+                    showMessage(`家電情報の取得中にエラーが発生しました: ${error.message}`, 'error');
+                } finally {
+                    if (loadingMessage) loadingMessage.classList.add('hidden');
+                }
+            }
+
+            // Initial load check for token and fetch appliances
+            const storedToken = localStorage.getItem('natureRemoApiToken');
+            if (storedToken) {
+                fetchAppliances();
+            } else {
+                if (applianceInterfaceContainer) applianceInterfaceContainer.innerHTML = '<p class="text-gray-500 text-center">設定からAPIトークンを入力し、家電情報を取得してください。</p>';
+            }
+        }); // End DOMContentLoaded
+    </script>
+</body>
+</html>
