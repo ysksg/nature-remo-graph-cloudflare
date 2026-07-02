@@ -870,7 +870,8 @@ async function loadAppliances() {
       tabBtn.id = `tab-btn-${appliance.id}`;
       
       const typeIcon = applianceIconMap[appliance.type] || 'cpu';
-      tabBtn.innerHTML = `<i data-lucide="${typeIcon}" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></i>${appliance.nickname}`;
+      tabBtn.innerHTML = `<i data-lucide="${typeIcon}" style="width:14px;height:14px;display:inline-block;vertical-align:middle;margin-right:6px;"></i>`;
+      tabBtn.appendChild(document.createTextNode(appliance.nickname));
       tabBtn.addEventListener('click', () => switchApplianceTab(appliance.id));
       tabsContainer.appendChild(tabBtn);
 
@@ -1043,7 +1044,12 @@ function handleButtonClick(buttonInfo) {
 function createControlBtn(labelText, className, iconName, onClick) {
   const btn = document.createElement('button');
   btn.className = `control-btn ${className}`;
-  btn.innerHTML = `<i data-lucide="${iconName}"></i><span>${labelText}</span>`;
+  btn.innerHTML = `<i data-lucide="${iconName}"></i>`;
+  
+  const span = document.createElement('span');
+  span.textContent = labelText;
+  btn.appendChild(span);
+  
   btn.addEventListener('click', onClick);
   return btn;
 }
